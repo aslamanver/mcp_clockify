@@ -174,12 +174,28 @@ server.registerTool(
         .describe(
           "This project ID can be obtained from the list-clockify-projects tool.",
         ),
+      page: z
+        .number()
+        .int()
+        .min(1)
+        .default(1)
+        .describe("The page number to retrieve (1-based index)."),
+      pageSize: z
+        .number()
+        .int()
+        .min(1)
+        .default(5000)
+        .describe("The number of tasks per page (default is 5000)."),
     },
   },
   async (input) => {
     return responseWrapper(async () => {
+      const params = new URLSearchParams({
+        page: String(input.page),
+        "page-size": String(input.pageSize),
+      });
       const response = await makeAPIRequest<any[]>(
-        `/workspaces/${encodeURIComponent(input.workspaceId)}/projects/${encodeURIComponent(input.projectId)}/tasks`,
+        `/workspaces/${encodeURIComponent(input.workspaceId)}/projects/${encodeURIComponent(input.projectId)}/tasks?${params}`,
       );
       return sendResponse(
         "text",
