@@ -10,13 +10,17 @@ const VERSION = "1.0.24";
 const CLOCKIFY_API_BASE = "https://api.clockify.me/api/v1";
 const USER_AGENT = MCP_NAME + "/" + VERSION;
 
-const server = new McpServer({
-  name: MCP_NAME,
-  version: VERSION,
-  capabilities: {
-    tools: {},
+const server = new McpServer(
+  {
+    name: MCP_NAME,
+    version: VERSION,
   },
-});
+  {
+    capabilities: {
+      tools: {},
+    },
+  },
+);
 
 async function makeAPIRequest<T>(
   url: string,
