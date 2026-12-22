@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 
+import { createRequire } from "node:module";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 
 const MCP_NAME = "mcp_clockify";
-const VERSION = "1.0.24";
+const { version: VERSION } = createRequire(import.meta.url)(
+  "../package.json",
+) as { version: string };
 const CLOCKIFY_API_BASE = "https://api.clockify.me/api/v1";
 const USER_AGENT = MCP_NAME + "/" + VERSION;
 
