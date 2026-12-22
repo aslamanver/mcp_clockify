@@ -24,7 +24,7 @@ const server = new McpServer(
 
 async function makeAPIRequest<T>(
   url: string,
-  method: "GET" | "POST" | "PUT" | "DELETE" = "GET",
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" = "GET",
   body?: string | object,
 ): Promise<T> {
   if (!process.env.CLOCKIFY_API_KEY) {
@@ -274,7 +274,7 @@ server.registerTool(
  * @param {boolean} billable - Billable time entries.
  * @param {string} description - Description of the time entry.
  * @param {string} start - Start date in Local timezone (yyyy-MM-ddThh:mm:ss format).
- * @param {string} end - End date in Local timezone (yyyy-MM-ddThh:mm:ss format).
+ * @param {string} [end] - End date in Local timezone (yyyy-MM-ddThh:mm:ss format). Omit to start a running timer.
  * @param {string} projectId - The ID of the project associated with the time entry.
  *
  * @returns {Promise<any>} - A promise that resolves to the created time entry data.
@@ -282,7 +282,8 @@ server.registerTool(
 server.registerTool(
   "create-clockify-time-entry",
   {
-    description: "Creates a new time entry in Clockify.",
+    description:
+      "Creates a new time entry in Clockify, or starts a running timer if end is omitted.",
     inputSchema: {
       workspaceId: z
         .string()
@@ -300,7 +301,10 @@ server.registerTool(
         .describe("Start date in Local timezone (yyyy-MM-ddThh:mm:ss format)."),
       end: z
         .string()
-        .describe("End date in Local timezone (yyyy-MM-ddThh:mm:ss format)."),
+        .optional()
+        .describe(
+          "End date in Local timezone (yyyy-MM-ddThh:mm:ss format). Omit to start a running timer.",
+        ),
       projectId: z
         .string()
         .describe(
@@ -310,7 +314,7 @@ server.registerTool(
   },
   async (input) => {
     const start = new Date(input.start);
-    const end = new Date(input.end);
+    const end = input.end ? new Date(input.end) : undefined;
     return responseWrapper(async () => {
       const response = await makeAPIRequest<any>(
         `/workspaces/${encodeURIComponent(input.workspaceId)}/time-entries`,
@@ -319,7 +323,7 @@ server.registerTool(
           billable: input.billable,
           description: input.description,
           start: start.toISOString(),
-          end: end.toISOString(),
+          ...(end ? { end: end.toISOString() } : {}),
           projectId: input.projectId,
         },
       );
@@ -341,7 +345,7 @@ server.registerTool(
  * @param {boolean} billable - Billable time entries.
  * @param {string} description - Description of the time entry.
  * @param {string} start - Start date in Local timezone (yyyy-MM-ddThh:mm:ss format).
- * @param {string} end - End date in Local timezone (yyyy-MM-ddThh:mm:ss format).
+ * @param {string} [end] - End date in Local timezone (yyyy-MM-ddThh:mm:ss format). Omit only if the entry should be a running timer; to keep a finished entry finished, pass its existing end.
  * @param {string} projectId - The ID of the project associated with the time entry.
  *
  * @returns {Promise<any>} - A promise that resolves to the created time entry data.
@@ -373,7 +377,10 @@ server.registerTool(
         .describe("Start date in Local timezone (yyyy-MM-ddThh:mm:ss format)."),
       end: z
         .string()
-        .describe("End date in Local timezone (yyyy-MM-ddThh:mm:ss format)."),
+        .optional()
+        .describe(
+          "End date in Local timezone (yyyy-MM-ddThh:mm:ss format). Omit only if the entry should be a running timer; to keep a finished entry finished, pass its existing end.",
+        ),
       projectId: z
         .string()
         .describe(
@@ -383,7 +390,7 @@ server.registerTool(
   },
   async (input) => {
     const start = new Date(input.start);
-    const end = new Date(input.end);
+    const end = input.end ? new Date(input.end) : undefined;
     return responseWrapper(async () => {
       const response = await makeAPIRequest<any>(
         `/workspaces/${encodeURIComponent(input.workspaceId)}/time-entries/${encodeURIComponent(input.timeEntryId)}`,
@@ -392,9 +399,53 @@ server.registerTool(
           billable: input.billable,
           description: input.description,
           start: start.toISOString(),
-          end: end.toISOString(),
+          ...(end ? { end: end.toISOString() } : {}),
           projectId: input.projectId,
         },
+      );
+      return sendResponse("text", {
+        id: response.id,
+        description: response.description,
+        start: response.timeInterval.start,
+        end: response.timeInterval.end,
+        projectId: response.projectId,
+      });
+    });
+  },
+);
+
+/**
+ * Stop Timer Tool - API: /workspaces/{workspaceId}/user/{userId}/time-entries
+ *
+ * @param {string} workspaceId - The ID of the workspace the timer is running in.
+ * @param {string} userId - The ID of the user whose timer should be stopped.
+ *
+ * @returns {Promise<any>} - A promise that resolves to the stopped time entry data.
+ */
+server.registerTool(
+  "stop-clockify-timer",
+  {
+    description:
+      "Stops the user's currently running timer in Clockify, using the current time as the end.",
+    inputSchema: {
+      workspaceId: z
+        .string()
+        .describe(
+          "This workspace ID can be obtained from the list-clockify-workspaces tool.",
+        ),
+      userId: z
+        .string()
+        .describe(
+          "This user ID can be obtained from the get-clockify-user tool.",
+        ),
+    },
+  },
+  async (input) => {
+    return responseWrapper(async () => {
+      const response = await makeAPIRequest<any>(
+        `/workspaces/${encodeURIComponent(input.workspaceId)}/user/${encodeURIComponent(input.userId)}/time-entries`,
+        "PATCH",
+        { end: new Date().toISOString() },
       );
       return sendResponse("text", {
         id: response.id,
