@@ -39,7 +39,8 @@ A Model Context Protocol (MCP) server that provides seamless integration with Cl
 
 ### Time Entry Management
 
-- `create-clockify-time-entry` - Create new time entries
+- `create-clockify-time-entry` - Create new time entries, or start a running timer by omitting `end`
+- `stop-clockify-timer` - Stop the currently running timer
 - `update-clockify-time-entry` - Update existing time entries
 - `delete-clockify-time-entry` - Delete time entries
 - `list-clockify-time-entries` - List time entries with date filtering
