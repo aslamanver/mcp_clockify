@@ -136,12 +136,14 @@ server.registerTool(
   },
   (input) => {
     return responseWrapper(async () => {
+      const params = new URLSearchParams({
+        archived: "false",
+        page: "1",
+        "page-size": "5000",
+      });
+      if (input.name) params.set("name", input.name);
       const response = await makeAPIRequest<any[]>(
-        `/workspaces/${
-          input.workspaceId
-        }/projects?archived=false&page=1&page-size=5000&name=${
-          input.name || ""
-        }`,
+        `/workspaces/${encodeURIComponent(input.workspaceId)}/projects?${params}`,
       );
       return sendResponse(
         "text",
@@ -177,7 +179,7 @@ server.registerTool(
   async (input) => {
     return responseWrapper(async () => {
       const response = await makeAPIRequest<any[]>(
-        `/workspaces/${input.workspaceId}/projects/${input.projectId}/tasks`,
+        `/workspaces/${encodeURIComponent(input.workspaceId)}/projects/${encodeURIComponent(input.projectId)}/tasks`,
       );
       return sendResponse(
         "text",
@@ -235,8 +237,14 @@ server.registerTool(
   },
   async (input) => {
     return responseWrapper(async () => {
+      const params = new URLSearchParams({
+        start: input.start,
+        end: input.end,
+        page: String(input.page),
+        "page-size": String(input.pageSize),
+      });
       const response = await makeAPIRequest<any[]>(
-        `/workspaces/${input.workspaceId}/user/${input.userId}/time-entries?start=${input.start}&end=${input.end}&page=${input.page}&page-size=${input.pageSize}`,
+        `/workspaces/${encodeURIComponent(input.workspaceId)}/user/${encodeURIComponent(input.userId)}/time-entries?${params}`,
       );
       return sendResponse("text", response);
     });
@@ -289,7 +297,7 @@ server.registerTool(
     const end = new Date(input.end);
     return responseWrapper(async () => {
       const response = await makeAPIRequest<any>(
-        `/workspaces/${input.workspaceId}/time-entries`,
+        `/workspaces/${encodeURIComponent(input.workspaceId)}/time-entries`,
         "POST",
         {
           billable: input.billable,
@@ -362,7 +370,7 @@ server.registerTool(
     const end = new Date(input.end);
     return responseWrapper(async () => {
       const response = await makeAPIRequest<any>(
-        `/workspaces/${input.workspaceId}/time-entries/${input.timeEntryId}`,
+        `/workspaces/${encodeURIComponent(input.workspaceId)}/time-entries/${encodeURIComponent(input.timeEntryId)}`,
         "PUT",
         {
           billable: input.billable,
@@ -403,7 +411,7 @@ server.registerTool(
   async (input) => {
     return responseWrapper(async () => {
       await makeAPIRequest<null>(
-        `/workspaces/${input.workspaceId}/time-entries/${input.timeEntryId}`,
+        `/workspaces/${encodeURIComponent(input.workspaceId)}/time-entries/${encodeURIComponent(input.timeEntryId)}`,
         "DELETE",
       );
       return sendResponse("text", {
